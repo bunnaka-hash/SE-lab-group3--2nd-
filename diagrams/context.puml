@@ -1,0 +1,23 @@
+@startuml context
+left to right direction
+
+actor Member
+actor Librarian
+actor Visitor
+actor Time <<time>>
+
+rectangle "\n\n\n\n\n\nCampus Library System\n\n\n\n\n\n" as SYS
+
+actor "University IdP" as IdP <<system>>
+actor CampusPay <<system>>
+actor "Mail relay" as Mail <<system>>
+
+Member -- SYS
+Librarian -- SYS
+Visitor -- SYS
+Time -- SYS
+
+SYS -- IdP
+SYS -- CampusPay
+SYS -- Mail
+@enduml
