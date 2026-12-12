@@ -28,6 +28,8 @@
 | A5 | CampusPay | system | supporting | collects fine payments | R5 |
 | A6 | Mail relay | system | supporting | delivers notification e-mails | R8 |
 | A7 | Time | system (clock event) | primary | triggers due-date reminders | R8 |
+| A8 | Student | person | primary | specialises Member (all Member goals) | R1-R5, R9 |
+| A9 | Staff | person | primary | specialises Member; also suggests titles to buy (UC-12) | Director interview |
 
 ## Boundary: "Campus Library System"
 Inside: loans, reservations, fines, catalogue, notification logic
@@ -42,3 +44,4 @@ Out of scope:
 - Kiosk: not an actor. It is a channel through which a Member uses the system.
 - Time: actor. The reminder starts with no person asking for it.
 - Anonymous visitor: actor. It is an outside role with a goal (search, R9).
+- Student and Staff (Task 3): children of Member. Shared goals stay on Member; only Staff has Request purchase (UC-12). The request is in scope; the purchase itself stays out of scope (item 3).
