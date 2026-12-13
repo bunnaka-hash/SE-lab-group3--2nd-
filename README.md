@@ -40,3 +40,87 @@ New use cases in v2:
 | **rejected** generalization | Member → Visitor | A Member can also search, but Visitor means "not signed in". Making Member a kind of Visitor saves one line and confuses the roles. | Keep a separate Member — UC-05 association. |
 
 Counts in library-v2: associations 16 · include 6 · extend 1 · generalization 2. Associations (16) still outnumber includes plus extends (7).
+
+---
+
+# Task 4: Use Case Specifications and Gherkin
+
+## Deliverables
+
+| File | Description |
+|---|---|
+| specs/UC-01-borrow-book.md | Fully dressed specification for Borrow book |
+| specs/UC-01-borrow-book.feature | Gherkin scenarios for Borrow book |
+| specs/UC-02-return-book.md | Fully dressed specification for Return book |
+| specs/UC-04-pay-fine.md | Fully dressed specification for Pay fine |
+
+## Specification contents
+
+Each use case specification includes:
+- Scope and use case level.
+- Primary actor and stakeholder interests.
+- Preconditions and trigger.
+- Minimal guarantee and success guarantee.
+- Main success scenario.
+- Alternative and exception flows.
+- Special requirements and business rules.
+
+## Gherkin scenarios
+
+UC-01 Borrow book includes:
+- Main success scenario.
+- 2a: University IdP rejects the card.
+- 3a: Outstanding fine above 10.00.
+- 4a: Copy reserved by another member.
+
+The Gherkin Background defines the common member authentication preconditions.
+
+## Business rules
+
+- R3: Reservations are held for 3 days.
+- R4: Late returns incur a fine of 0.50 per day.
+- R4: Members with outstanding fines above 10.00 cannot borrow.
+
+## Validation
+
+Gherkin scenarios are linked to the BorrowBookTest planned test methods in traceability.md.
+
+---
+
+# Task 5: Traceability and Review
+
+## Deliverables
+
+| File | Description |
+|---|---|
+| traceability.md | Requirements-to-use-cases matrix and planned test coverage |
+| review.md | Review of the flawed UML diagram |
+| diagrams/library-final.puml | Final PlantUML source |
+| diagrams/library-final.png | Final rendered UML diagram |
+
+## Final six-point UML checklist
+
+- [x] 1. System boundary is clearly named Campus Library System.
+- [x] 2. Primary actors are on the left and supporting actors on the right.
+- [x] 3. Use cases represent user goals and have stable IDs.
+- [x] 4. Include and extend relationships have correct directions and conditions.
+- [x] 5. Actor generalization points toward the parent actor.
+- [x] 6. Requirements, use cases and planned tests are traceable.
+
+## Final model notes
+
+- 12 use cases: UC-01 to UC-12.
+- UC-11 Authenticate is the shared authentication subfunction.
+- UC-12 Request purchase is an additional feature pending product owner confirmation (OQ-1).
+- R8 notifications are represented through UC-03, UC-04 and UC-10.
+- Time is represented as the trigger for due-date reminders.
+
+## Validation
+
+PlantUML validation:
+
+```bash
+java -jar tools/plantuml.jar -checkonly diagrams/library-final.puml
+java -jar tools/plantuml.jar -Playout=smetana -tpng diagrams/library-final.puml
+```
+
