@@ -1,0 +1,81 @@
+classDiagram
+
+    class Book {
+        -isbn: Isbn
+        -title: String
+        -author: String
+        -publishedYear: int
+    }
+
+    class Copy {
+        -barcode: String
+        -shelf: String
+        -status: CopyStatus
+        +markLost() void
+    }
+
+    class Member {
+        -memberId: String
+        -name: String
+        -email: Email
+        -loanLimit: int
+    }
+
+    class Loan {
+        -borrowedOn: LocalDate
+        -dueOn: LocalDate
+        -returnedOn: LocalDate
+        +isOverdue(today: LocalDate) boolean
+    }
+
+    class Reservation {
+        -reservedOn: LocalDate
+        -status: ReservationStatus
+        -queuePosition: int
+    }
+
+    class Fine {
+        -amount: Money
+        -issuedOn: LocalDate
+        -paidOn: LocalDate
+        +markPaid() void
+    }
+
+    class Librarian {
+        -employeeId: String
+        -name: String
+        -email: Email
+    }
+
+    class Money {
+        <<record>>
+        -amount: BigDecimal
+        -currency: String
+    }
+
+    class Isbn {
+        <<record>>
+        -value: String
+    }
+
+    class Email {
+        <<record>>
+        -value: String
+    }
+
+    class CopyStatus {
+        <<enumeration>>
+        AVAILABLE
+        ON_LOAN
+        RESERVED
+        LOST
+        WITHDRAWN
+    }
+
+    class ReservationStatus {
+        <<enumeration>>
+        WAITING
+        NOTIFIED
+        FULFILLED
+        CANCELLED
+    }
