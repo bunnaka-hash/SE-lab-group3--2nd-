@@ -41,3 +41,30 @@ The payment gateway and payment card belong to an external payment system, so th
 
 - `Loan.returnedOn` is optional (0..1) and is null while the copy is still borrowed.
 - `Fine.paid` indicates whether the fine has been paid.
+
+## Task 2: Associations, multiplicity and navigability
+
+![Task 2 diagram](diagrams/task2-associations.png)
+
+### Justification table
+
+| Pair          | Part exists alone? | Shared? | Who creates? | Delete cascades? | Decision |
+|---------------|--------------------|---------|--------------|------------------|----------|
+| Book / Copy   | No, a copy is always a copy of one book | No, it belongs to one book only | Book, when a librarian adds a copy (UC-08) | Yes, deleting a book deletes its copies | Composition `*--` |
+| Member / Loan | No, a loan needs a member | Yes, it also refers to a copy and a librarian | The borrowing process (UC-03) | No, loan history must be kept | Plain association |
+
+### Why these decisions
+
+(write 2-3 sentences here)
+
+### Navigability
+
+| Association | Direction | Reason |
+|-------------|-----------|--------|
+| Member / Loan | both ways | UC-03 counts a member's active loans; UC-04 finds the member from the loan |
+| Loan / Copy | Loan to Copy | UC-04 must find the copy being returned |
+| Loan / Librarian | Loan to Librarian | The loan records who issued it (UC-03) |
+| Reservation / Book | Reservation to Book | A reservation is for a book, not a specific copy (UC-05) |
+| Reservation / Member | Reservation to Member | UC-04 notifies the member who reserved the book |
+| Fine / Loan | Fine to Loan | A fine is issued for one overdue loan (UC-04) |
+| Member / Fine | Member to Fine | UC-03 checks for unpaid fines |
