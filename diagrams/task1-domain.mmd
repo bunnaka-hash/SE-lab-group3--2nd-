@@ -3,7 +3,7 @@ classDiagram
     class Book {
         -isbn: Isbn
         -title: String
-        -author: String
+        -author: List~String~
         -publishedYear: int
     }
 
@@ -18,7 +18,6 @@ classDiagram
         -memberId: String
         -name: String
         -email: Email
-        -loanLimit: int
     }
 
     class Loan {
@@ -31,7 +30,6 @@ classDiagram
     class Reservation {
         -reservedOn: LocalDate
         -status: ReservationStatus
-        -queuePosition: int
     }
 
     class Fine {
