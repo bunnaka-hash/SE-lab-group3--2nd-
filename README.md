@@ -82,3 +82,29 @@ The payment gateway and payment card belong to an external payment system, so th
 - Simple read accessors such as `name()` are left out of the diagram, because the lab does not allow getters as operations.
 - `EmailChannel`, `SmsChannel`, `StripePaymentGateway`, `FineService` and `NotificationService` are design only in Task 3. Their code belongs to Tasks 4 and 5. `Reservation` also has no code yet.
 - `FlatFeePolicy.cap()` returns the fee itself, which means the flat fee is never reduced.
+
+## Task 4: translation table
+
+| Diagram element | Java construct | JPA annotation |
+|---|---|---|
+| Class Book | class `Book`, `Isbn` identifier | `@Entity`, `@EmbeddedId` |
+| «abstract» Member | `abstract class Member` | `@Entity`, `@Inheritance(JOINED)` |
+| Student, Staff generalization | `extends Member` | `@Entity` |
+| «record» Money, Email | `record` | `@Embeddable`, `@Embedded` |
+| «enumeration» CopyStatus | `enum` | `@Enumerated(STRING)` |
+| Book 1 ◆ 1..* Copy | private `List<Copy>`, created by `addCopy` | `@OneToMany(cascade = ALL, orphanRemoval = true)`, `@JoinColumn` |
+| Loan → 1 Copy, Member | field | `@ManyToOne(optional = false)` |
+| Member → 0..* Loan | `List<Loan>` | `@OneToMany(mappedBy = "member")` |
+| Fine 0..1 → 1 Loan | field | `@OneToOne(optional = false)` |
+| BorrowResult | sealed interface with two records | not persisted |
+| «interface» LoanRepository | interface in `domain` | implemented by a Spring Data interface |
+
+### Deviations
+- Entities are not final and have a protected no-argument constructor for JPA.
+- Entity fields are not final, because JPA populates them after construction.
+- `Member.loans` holds all loans; `activeLoans()` filters out returned ones.
+- `Member` and `Loan` are linked in both directions.
+- `issuedBy` is 0..1 (not 1), because `borrow(copy, today)` receives no librarian.
+- `authors` and `publishedYear` are in the analysis diagram but not yet in the Java class.
+- "At least one copy" and "at most three reservations" are not enforced in code.
+- `web`, `service` and `infrastructure` classes are design only at this stage.
