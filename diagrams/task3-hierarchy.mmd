@@ -1,0 +1,205 @@
+---
+config:
+  layout: elk
+---
+classDiagram
+    direction TB
+
+    class Book {
+        -isbn: Isbn
+        -title: String
+        -authors: List~String~
+        -publishedYear: int
+        +addCopy(barcode: String, shelf: String) Copy
+    }
+
+    class Copy {
+        -barcode: String
+        -shelf: String
+        -status: CopyStatus
+        +markLost() void
+    }
+
+    class Member {
+        <<abstract>>
+        -memberId: String
+        -name: String
+        -email: Email
+        -contactPreference: ContactPreference
+        +maxLoans()* int
+        +loanPeriodDays()* int
+        +canBorrow() boolean
+    }
+
+    class Student {
+        -studentNo: String
+        -programme: String
+        +maxLoans() int
+        +loanPeriodDays() int
+    }
+
+    class Staff {
+        -department: String
+        +maxLoans() int
+        +loanPeriodDays() int
+    }
+
+    class Loan {
+        -borrowedOn: LocalDate
+        -dueOn: LocalDate
+        -returnedOn: LocalDate
+        +isOverdue(today: LocalDate) boolean
+        +daysLate(today: LocalDate) long
+        +giveBack(today: LocalDate) void
+    }
+
+    class Reservation {
+        -reservedOn: LocalDate
+        -status: ReservationStatus
+    }
+
+    class Fine {
+        -amount: Money
+        -issuedOn: LocalDate
+        -paidOn: LocalDate
+        +markPaid() void
+    }
+
+    class Librarian {
+        -employeeId: String
+        -name: String
+        -email: Email
+    }
+
+    class FeePolicy {
+        <<abstract>>
+        +compute(loan: Loan, today: LocalDate) Money
+        #fee(daysLate: long)* Money
+        #cap()* Money
+    }
+
+    class DailyFeePolicy {
+        #fee(daysLate: long) Money
+        #cap() Money
+    }
+
+    class FlatFeePolicy {
+        #fee(daysLate: long) Money
+        #cap() Money
+    }
+
+    class NotificationChannel {
+        <<interface>>
+        +supports(pref: ContactPreference) boolean
+        +send(to: Member, n: Notification) void
+    }
+
+    class EmailChannel {
+        +supports(pref: ContactPreference) boolean
+        +send(to: Member, n: Notification) void
+    }
+
+    class SmsChannel {
+        +supports(pref: ContactPreference) boolean
+        +send(to: Member, n: Notification) void
+    }
+
+    class PaymentGateway {
+        <<interface>>
+        +charge(amount: Money, token: String) Receipt
+    }
+
+    class StripePaymentGateway {
+        +charge(amount: Money, token: String) Receipt
+    }
+
+    class FineService
+    class NotificationService
+
+    class Money {
+        <<record>>
+        -amount: BigDecimal
+        -currency: String
+        +of(amount: String)$ Money
+        +min(a: Money, b: Money)$ Money
+        +add(other: Money) Money
+        +times(factor: long) Money
+        +isPositive() boolean
+    }
+
+    class Isbn {
+        <<record>>
+        -value: String
+    }
+
+    class Email {
+        <<record>>
+        -value: String
+    }
+
+    class Notification {
+        <<record>>
+        -subject: String
+        -body: String
+    }
+
+    class Receipt {
+        <<record>>
+        -transactionId: String
+        -amount: Money
+    }
+
+    class CopyStatus {
+        <<enumeration>>
+        AVAILABLE
+        ON_LOAN
+        RESERVED
+        LOST
+        WITHDRAWN
+    }
+
+    class ReservationStatus {
+        <<enumeration>>
+        WAITING
+        NOTIFIED
+        FULFILLED
+        CANCELLED
+    }
+
+    class ContactPreference {
+        <<enumeration>>
+        EMAIL
+        SMS
+    }
+
+    %% associations from Task 2
+    Book "1" *-- "1..*" Copy : copies
+    Member "1" <--> "0..*" Loan : activeLoans
+    Loan "0..*" --> "1" Copy : copy
+    Loan "0..*" --> "1" Librarian : issuedBy
+    Reservation "0..*" --> "1" Book : book
+    Reservation "0..3" --> "1" Member : holder
+    Fine "0..1" --> "1" Loan : loan
+    Member "1" --> "0..*" Fine : openFines
+
+    %% generalization: triangle at the parent
+    Member <|-- Student
+    Member <|-- Staff
+    FeePolicy <|-- DailyFeePolicy
+    FeePolicy <|-- FlatFeePolicy
+
+    %% realization: triangle at the interface
+    NotificationChannel <|.. EmailChannel
+    NotificationChannel <|.. SmsChannel
+    PaymentGateway <|.. StripePaymentGateway
+
+    %% services
+    FineService "0..*" --> "1" FeePolicy : policy
+    FineService "0..*" --> "1" PaymentGateway : gateway
+    NotificationService "0..*" --> "1..*" NotificationChannel : channels
+
+    note for Member "Student: 5 loans, 14 days, Staff: 10 loans, 30 days"
+    note for FeePolicy "compute() is a final template method. Daily: 0.50 per day, cap 20.00. Flat: 5.00 once, no cap"
+    note for Loan "returnedOn is optional [0..1]"
+    note for Fine "paidOn is optional [0..1]"
+    note for Reservation "{ordered} per Book: first come, first served"

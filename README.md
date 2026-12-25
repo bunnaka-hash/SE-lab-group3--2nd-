@@ -68,3 +68,17 @@ The payment gateway and payment card belong to an external payment system, so th
 | Reservation / Member | Reservation to Member | UC-04 notifies the member who reserved the book |
 | Fine / Loan | Fine to Loan | A fine is issued for one overdue loan (UC-04) |
 | Member / Fine | Member to Fine | UC-03 checks for unpaid fines |
+
+## Task 3: Generalization, interfaces and abstract classes
+
+![Task 3 diagram](diagrams/task3-hierarchy.png)
+
+### Why Member is an abstract class and NotificationChannel is an interface
+
+`Member` is an abstract class because students and staff share state and behaviour: both have a name, an email, loans and fines, and `canBorrow()` is written once for both. Only the loan limit and the loan period differ, so only `maxLoans()` and `loanPeriodDays()` are abstract. An interface cannot hold those fields, so each subclass would have to repeat them. `NotificationChannel` is an interface because e-mail and SMS share no state and no code, only the promise that they can `send(...)` a notification and say which preference they support. An abstract class there would have nothing to put in it, and it would use up the single superclass each channel is allowed.
+
+### Notes
+
+- Simple read accessors such as `name()` are left out of the diagram, because the lab does not allow getters as operations.
+- `EmailChannel`, `SmsChannel`, `StripePaymentGateway`, `FineService` and `NotificationService` are design only in Task 3. Their code belongs to Tasks 4 and 5. `Reservation` also has no code yet.
+- `FlatFeePolicy.cap()` returns the fee itself, which means the flat fee is never reduced.
