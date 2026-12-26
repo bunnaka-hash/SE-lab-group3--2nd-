@@ -1,0 +1,29 @@
+classDiagram
+    direction LR
+
+    namespace service {
+        class LibraryManager {
+            +borrow(memberId: String, barcode: String) void
+            +returnCopy(loanId: String) void
+            +computeFine(loanId: String, today: LocalDate) BigDecimal
+            +chargeFine(fineId: String, cardToken: String) void
+            +sendOverdueNotices() void
+            +exportCatalogueCsv(target: Path) void
+            +printMonthlyReport(m: YearMonth) void
+            +registerMember(form: MemberForm) void
+        }
+    }
+
+    namespace technology {
+        class JdbcTemplate
+        class JavaMailSender
+        class TwilioClient
+        class StripeClient
+        class PdfWriter
+    }
+
+    LibraryManager --> JdbcTemplate : jdbc
+    LibraryManager --> JavaMailSender : mail
+    LibraryManager --> TwilioClient : sms
+    LibraryManager --> StripeClient : stripe
+    LibraryManager --> PdfWriter : pdf

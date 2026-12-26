@@ -1,0 +1,130 @@
+---
+config:
+  layout: elk
+  elk:
+    lineHops: false
+---
+classDiagram
+    direction LR
+
+    namespace service {
+        class LoanService {
+            +borrow(memberId: String, barcode: String) BorrowResult
+        }
+        class ReturnService {
+            +returnCopy(loanId: String) void
+        }
+        class FineService {
+            +assess(loan: Loan, today: LocalDate) Optional~Fine~
+            +chargeFine(fineId: String, cardToken: String) Receipt
+        }
+        class NotificationService {
+            +notify(to: Member, n: Notification) void
+            +sendOverdueNotices() void
+        }
+        class CatalogueService {
+            +exportCatalogue(target: Path) void
+        }
+        class ReportService {
+            +printMonthlyReport(m: YearMonth) void
+        }
+        class MemberService {
+            +register(form: MemberForm) Member
+        }
+    }
+
+    namespace domain {
+        class Member {
+            <<abstract>>
+            +maxLoans()* int
+            +loanPeriodDays()* int
+            +canBorrow() boolean
+        }
+        class Student
+        class Staff
+        class FeePolicy {
+            <<abstract>>
+            +compute(loan: Loan, today: LocalDate) Money
+        }
+        class DailyFeePolicy
+        class LoanRepository {
+            <<interface>>
+        }
+        class MemberRepository {
+            <<interface>>
+        }
+        class CopyRepository {
+            <<interface>>
+        }
+        class FineRepository {
+            <<interface>>
+        }
+        class BookRepository {
+            <<interface>>
+        }
+        class NotificationChannel {
+            <<interface>>
+            +supports(pref: ContactPreference) boolean
+            +send(to: Member, n: Notification) void
+        }
+        class PaymentGateway {
+            <<interface>>
+            +charge(amount: Money, token: String) Receipt
+        }
+        class CatalogueExporter {
+            <<interface>>
+        }
+        class ReportWriter {
+            <<interface>>
+        }
+    }
+
+    namespace repository {
+        class JpaLoanRepository
+        class JpaMemberRepository
+        class JpaCopyRepository
+        class JpaFineRepository
+        class JpaBookRepository
+    }
+
+    namespace infrastructure {
+        class EmailChannel
+        class SmsChannel
+        class StripePaymentGateway
+        class CsvCatalogueExporter
+        class PdfReportWriter
+    }
+
+    LoanService --> LoanRepository
+    LoanService --> MemberRepository
+    LoanService --> CopyRepository
+    LoanService --> NotificationService
+    ReturnService --> LoanRepository
+    ReturnService --> FineService
+    ReturnService --> NotificationService
+    FineService --> FeePolicy
+    FineService --> PaymentGateway
+    FineService --> FineRepository
+    NotificationService --> "1..*" NotificationChannel
+    NotificationService --> LoanRepository
+    CatalogueService --> BookRepository
+    CatalogueService --> CatalogueExporter
+    ReportService --> LoanRepository
+    ReportService --> ReportWriter
+    MemberService --> MemberRepository
+    MemberService --> NotificationService
+
+    Member <|-- Student
+    Member <|-- Staff
+    FeePolicy <|-- DailyFeePolicy
+
+    LoanRepository <|.. JpaLoanRepository
+    MemberRepository <|.. JpaMemberRepository
+    CopyRepository <|.. JpaCopyRepository
+    FineRepository <|.. JpaFineRepository
+    BookRepository <|.. JpaBookRepository
+    NotificationChannel <|.. EmailChannel
+    NotificationChannel <|.. SmsChannel
+    PaymentGateway <|.. StripePaymentGateway
+    CatalogueExporter <|.. CsvCatalogueExporter
+    ReportWriter <|.. PdfReportWriter

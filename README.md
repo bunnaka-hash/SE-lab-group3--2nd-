@@ -108,3 +108,54 @@ The payment gateway and payment card belong to an external payment system, so th
 - `authors` and `publishedYear` are in the analysis diagram but not yet in the Java class.
 - "At least one copy" and "at most three reservations" are not enforced in code.
 - `web`, `service` and `infrastructure` classes are design only at this stage.
+## Task 5: SOLID review of `LibraryManager`
+
+The god class is kept as given in [`legacy/LibraryManager.java`](legacy/LibraryManager.java), marked `@Deprecated`. It sits outside `library/src` on purpose: it has no imports and uses libraries the project does not have, so it would break the build.
+
+### Before
+
+![Task 5 before](diagrams/task5-before.png)
+
+### Smells
+
+| # | Smell | SOLID | Explanation |
+|---|-------|-------|-------------|
+| 1 | SQL, mail, SMS, payment, CSV and PDF in one class | S | It has many unrelated reasons to change. |
+| 2 | `"STUDENT"` / `"STAFF"` string switch for limit and period | O | A new member type means editing `borrow()`. |
+| 3 | `if pref == 'SMS' ... else mail` branch | O | A new channel means editing `sendOverdueNotices()`. |
+| 4 | Fine rule (0.50 per day, cap 20, staff free) hard-coded in `computeFine` | O, S | Changing the fee rule means editing the class that also does loans and reports. |
+| 5 | Direct dependency on `StripeClient` | D | Business logic depends on one payment vendor and cannot be tested without it. |
+| 6 | Direct dependency on `JdbcTemplate`, with SQL inside business methods | D | Loan rules are tied to the database schema. |
+| 7 | Every caller sees all operations of the class | I | A caller that only borrows also depends on reports, export and payment. |
+| 8 | Member data is an untyped `Map`, and an unknown type silently gets limit 0 but 30 days | L, O | There is no `Member` type that callers can rely on or substitute. |
+
+### After
+
+![Task 5 after](diagrams/task5-after.png)
+
+Every arrow leaving `service` ends in `domain`, except calls from one service to another, which stay inside `service`. No service has more than four associations.
+
+Design decisions beyond the five services in the task sheet:
+
+- `ReturnService` is split from `LoanService`, which would otherwise have five associations.
+- `MemberService` takes `registerMember`, which fits none of the five services.
+- `FineRepository`, `CopyRepository`, `BookRepository`, `CatalogueExporter` and `ReportWriter` are added so that no service depends on a technology class.
+
+### Refactoring table
+
+| # | Change | Principle | Before | After |
+|---|--------|-----------|--------|-------|
+| 1 | Split `LibraryManager` into services by responsibility | SRP | 1 class, 8 operations, 5 technologies | `LoanService`, `ReturnService`, `FineService`, `NotificationService`, `CatalogueService`, `ReportService`, `MemberService` |
+| 2 | Member type string switch → polymorphic `maxLoans()` | OCP, LSP | `"STUDENT".equals(type) ? 5 : ...` | `Member.maxLoans()` and `loanPeriodDays()` overridden |
+| 3 | Fine calculation moved behind a fee policy (implemented) | OCP, SRP | `computeFine(loanId, today)` with fixed numbers | `FineService.assess(loan, today)` → injected `FeePolicy` |
+| 4 | Payment behind an interface | DIP | `StripeClient stripe` | `PaymentGateway`, realized by `StripePaymentGateway` |
+| 5 | Notification branch → channel list | OCP, DIP | `if pref == 'SMS' ... else ...` | `NotificationChannel`, realized by `EmailChannel`, `SmsChannel` |
+| 6 | SQL behind repositories | DIP, SRP | `JdbcTemplate jdbc` in every method | `LoanRepository`, `MemberRepository` etc., realized by JPA classes |
+| 7 | PDF and CSV output behind interfaces | DIP, SRP | `PdfWriter pdf`, file I/O | `ReportWriter`, `CatalogueExporter` |
+| 8 | Narrow services instead of one wide class | ISP | Callers depend on 8 operations | Callers depend only on the service they use |
+
+### Implemented row and behaviour change
+
+Row 3 is real code: `FineService`, `config/LibraryConfig` (`DailyFeePolicy` as the default bean) and `FineServiceTest`. Row 2 already exists in the Task 3 code (`Member`, `Student`, `Staff`); the other rows are design only.
+
+The old `computeFine` charged staff nothing. `DailyFeePolicy` from Task 3 has no staff exemption, so `FineService.assess` now charges staff the same as students.
