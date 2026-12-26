@@ -1,0 +1,242 @@
+classDiagram
+  direction LR
+
+  namespace web {
+    class LoanController {
+      <<controller>>
+      +borrow(req: BorrowRequest) LoanDto
+      +giveBack(loanId: UUID) LoanDto
+    }
+    class MemberController {
+      <<controller>>
+      +register(form: MemberForm) MemberDto
+      +get(memberId: String) MemberDto
+    }
+    class BorrowRequest {
+      <<dto>>
+    }
+    class LoanDto {
+      <<dto>>
+    }
+    class MemberForm {
+      <<dto>>
+    }
+    class MemberDto {
+      <<dto>>
+    }
+  }
+
+  namespace service {
+    class LoanService {
+      <<service>>
+      +borrow(memberId: String, barcode: String) BorrowResult
+    }
+    class ReturnService {
+      <<service>>
+      +returnCopy(loanId: String) void
+    }
+    class FineService {
+      <<service>>
+      +assess(loan: Loan, today: LocalDate) Optional~Fine~
+      +chargeFine(fineId: String, cardToken: String) Receipt
+    }
+    class NotificationService {
+      <<service>>
+      +notify(to: Member, notification: Notification) void
+      +sendOverdueNotices() void
+    }
+    class CatalogueService {
+      <<service>>
+      +exportCatalogue(target: Path) void
+    }
+    class ReportService {
+      <<service>>
+      +printMonthlyReport(month: YearMonth) void
+    }
+    class MemberService {
+      <<service>>
+      +register(member: Member) Member
+    }
+  }
+
+  namespace domain {
+    class Member {
+      <<entity>>
+      -Email email
+      +maxLoans()* int
+      +loanPeriodDays()* int
+      +canBorrow() boolean
+    }
+    class Student {
+      <<entity>>
+    }
+    class Staff {
+      <<entity>>
+    }
+    class Book {
+      <<entity>>
+    }
+    class Copy {
+      <<entity>>
+    }
+    class Loan {
+      <<entity>>
+    }
+    class Librarian {
+      <<entity>>
+    }
+    class Fine {
+      <<entity>>
+    }
+    class Reservation {
+      <<entity>>
+    }
+    class Money {
+      <<valueObject>>
+    }
+    class Email {
+      <<valueObject>>
+    }
+    class Isbn {
+      <<valueObject>>
+    }
+    class BorrowResult {
+      <<interface>>
+    }
+    class FeePolicy {
+      <<abstract>>
+    }
+    class DailyFeePolicy {
+      <<service>>
+    }
+    class LoanRepository {
+      <<repository>>
+    }
+    class MemberRepository {
+      <<repository>>
+    }
+    class CopyRepository {
+      <<repository>>
+    }
+    class FineRepository {
+      <<repository>>
+    }
+    class BookRepository {
+      <<repository>>
+    }
+    class NotificationChannel {
+      <<interface>>
+    }
+    class PaymentGateway {
+      <<interface>>
+    }
+    class CatalogueExporter {
+      <<interface>>
+    }
+    class ReportWriter {
+      <<interface>>
+    }
+    class ContactPreference {
+      <<enumeration>>
+    }
+    class Notification {
+      <<valueObject>>
+    }
+    class Receipt {
+      <<valueObject>>
+    }
+  }
+
+  namespace repository {
+    class JpaLoanRepository {
+      <<repository>>
+    }
+    class JpaMemberRepository {
+      <<repository>>
+    }
+    class JpaCopyRepository {
+      <<repository>>
+    }
+    class JpaFineRepository {
+      <<repository>>
+    }
+    class JpaBookRepository {
+      <<repository>>
+    }
+  }
+
+  namespace infrastructure {
+    class EmailChannel {
+      <<component>>
+    }
+    class SmsChannel {
+      <<component>>
+    }
+    class StripePaymentGateway {
+      <<component>>
+    }
+    class CsvCatalogueExporter {
+      <<component>>
+    }
+    class PdfReportWriter {
+      <<component>>
+    }
+  }
+
+  LoanController ..> LoanService
+  LoanController ..> BorrowRequest
+  LoanController ..> LoanDto
+  MemberController ..> MemberService
+  MemberController ..> MemberForm
+  MemberController ..> MemberDto
+  MemberService ..> Member : register/result
+
+  LoanService --> LoanRepository
+  LoanService --> MemberRepository
+  LoanService --> CopyRepository
+  ReturnService --> LoanRepository
+  ReturnService --> FineRepository
+  ReturnService --> NotificationChannel
+  FineService --> FeePolicy
+  FineService --> PaymentGateway
+  FineService --> FineRepository
+  FineService ..> Loan : assess parameter
+  FineService ..> Fine : assess result
+  FineService ..> Receipt : charge result
+  NotificationService --> "1..*" NotificationChannel
+  NotificationService --> LoanRepository
+  NotificationService ..> Member : recipient
+  NotificationService ..> Notification : message
+  CatalogueService --> BookRepository
+  CatalogueService --> CatalogueExporter
+  ReportService --> LoanRepository
+  ReportService --> ReportWriter
+  MemberService --> MemberRepository
+  MemberService --> NotificationChannel
+
+  Member <|-- Student
+  Member <|-- Staff
+  FeePolicy <|-- DailyFeePolicy
+  Book "1" *-- "0..*" Copy : owns
+  Member --> "1" Email : email
+  Member "1" --> "0..*" Loan : loans
+  Loan "0..*" --> "1" Member : member
+  Loan "0..*" --> "1" Copy : copy
+  Loan "0..*" --> "0..1" Librarian : issuedBy
+  Member "1" --> "0..*" Fine : fines
+  Fine "0..1" --> "1" Loan : for
+  Reservation "0..*" --> "1" Member : member
+  Reservation "0..*" --> "1" Book : book
+  Member ..> BorrowResult : borrow result
+  Fine --> Money : amount
+
+  LoanRepository <|.. JpaLoanRepository
+  MemberRepository <|.. JpaMemberRepository
+  CopyRepository <|.. JpaCopyRepository
+  FineRepository <|.. JpaFineRepository
+  BookRepository <|.. JpaBookRepository
+  NotificationChannel <|.. EmailChannel
+  NotificationChannel <|.. SmsChannel
+  PaymentGateway <|.. StripePaymentGateway
+  CatalogueExporter <|.. CsvCatalogueExporter
+  ReportWriter <|.. PdfReportWriter

@@ -159,3 +159,63 @@ Design decisions beyond the five services in the task sheet:
 Row 3 is real code: `FineService`, `config/LibraryConfig` (`DailyFeePolicy` as the default bean) and `FineServiceTest`. Row 2 already exists in the Task 3 code (`Member`, `Student`, `Staff`); the other rows are design only.
 
 The old `computeFine` charged staff nothing. `DailyFeePolicy` from Task 3 has no staff exemption, so `FineService.assess` now charges staff the same as students.
+
+## Challenge: reverse-engineer, reconcile, decide
+
+The as-is inventory is represented in [challenge-asis.mmd](./diagrams/challenge-asis.mmd); the reconciled design is [challenge-design.mmd](./diagrams/challenge-design.mmd). The as-is diagram retains each explicitly named field and operation and marks class-valued fields as associations. Operations' project-type parameters and results are shown as dependencies. Primitive and platform types (for example `String`, `UUID`, `Clock`) are shown as types, not project classifiers.
+
+To match the explicit 19-classifier acceptance count, the as-is diagram declares the 15 numbered types plus the four repository interfaces. The inventory also names `NotificationChannel`, `BorrowRequest`, `LoanDto`, `Fine`, `FeePolicy`, `Clock`, `JavaMailSender`, `StripeClient`, `CopyStatus` and `BorrowResult`. Those referenced types remain visible in signatures and dependency/association endpoints; `NotificationChannel` is identified in a note on `EmailChannel` rather than declared as a twentieth inventory classifier. This preserves the requested field associations and parameter dependencies while making the 19 declared inventory classifiers explicit.
+
+### Discrepancies and reconciliation
+
+| # | As-is prototype | Task 4/5 design | Reconciled target / trace |
+|---|---|---|---|
+| D1 | `Member.email` is a `String`. | Task 4 models email as the `Email` value object. | Keep `Member -> Email`; already implemented by `Member.email()`. |
+| D2 | `Book.copies` and `Copy.book` form a bidirectional JPA mapping (`mappedBy`). | Task 2/4 models ownership from `Book` to `Copy` only. | Make the association one-way and composition; code's `Book.addCopy`/`Copy` already follows this direction. **ADR-0001**. |
+| D3 | `LoanService` has six dependencies, including `Clock`, `FeePolicy`, and `JavaMailSender`. | Task 5 limits service dependencies and points them at domain ports. | Target `LoanService` has only `LoanRepository`, `MemberRepository`, and `CopyRepository` associations; mail/time concerns do not leak into its design. |
+| D4 | `FineService` depends directly on `StripeClient`. | Task 5 places a `PaymentGateway` port in domain. | Wire `FineService` to `PaymentGateway` and `FineRepository`; the concrete Stripe adapter stays in infrastructure. |
+| D5 | `RegisterMemberRequest.kind` is an unconstrained string discriminator. | Task 3 uses polymorphic `Member` subclasses rather than a type switch. | Register members through `MemberForm` and `MemberService`; the target has no discriminator string dependency. |
+| D6 | There is no `Fine` or `Reservation` entity in the prototype inventory. | Task 1/2 identifies both domain concepts. | Keep `Fine` and `Reservation` and their links in the target domain model. `Fine` already exists in `library`; `Reservation` remains design-level. |
+| D7 | `EmailChannel` exists, but no service injects `NotificationChannel`. | Task 3/5 routes notifications through the channel port. | `NotificationService` selects a channel by the member's preference; `EmailChannel` and `SmsChannel` implement the port. **ADR-0002**. |
+
+### ADR-0001: Keep the Book-Copy association unidirectional
+
+Status: accepted | Date: 2026-12-26
+
+#### Context
+
+A book owns its physical copies: the use cases add copies through a book, and the Task 2 composition says a copy has no independent lifecycle. The prototype's JPA `mappedBy` relation also lets a copy navigate back to its book, adding a second object-graph direction that callers do not need.
+
+#### Decision
+
+We model and implement Book-to-Copy as a one-way composition; `Book` creates and exposes its copies, and `Copy` does not retain a `Book` reference.
+
+#### Alternatives
+
+- Keep the bidirectional JPA mapping and maintain both sides on every mutation; rejected because it adds consistency work without a required copy-to-book use case.
+- Use a plain association rather than composition; rejected because the library's stated lifecycle makes copies owned parts of a book.
+
+#### Consequences
+
+Book workflows can manage copies without synchronizing an inverse reference, and diagrams express the ownership direction directly. A caller holding only a `Copy` cannot navigate to its `Book`; it must use a catalogue/repository query if that use case is introduced. The existing `Book.addCopy` implementation already satisfies this decision.
+
+### ADR-0002: Route notifications through NotificationChannel
+
+Status: accepted | Date: 2026-12-26
+
+#### Context
+
+The prototype services depend on `JavaMailSender` directly, while notification preferences include more than email and the domain already defines `NotificationChannel`. Sending a notice should not make application services depend on a delivery vendor.
+
+#### Decision
+
+We make `NotificationService` choose a `NotificationChannel` using the member's preference and keep concrete delivery mechanisms outside the service.
+
+#### Alternatives
+
+- Inject `JavaMailSender` into each service; rejected because it couples business workflows to email and makes additional channels require service changes.
+- Add a `switch` on preference inside each service; rejected because every caller would duplicate channel selection and change when a channel is added.
+
+#### Consequences
+
+Services depend on the domain port and channel implementations can be replaced or extended independently; a missing matching channel raises an explicit `IllegalStateException`. The trade-off is that runtime configuration must provide a channel for each supported preference. `NotificationService` routes through the port and the infrastructure `EmailChannel` uses `JavaMailSender`; SMTP host and port are configurable with `MAIL_HOST` and `MAIL_PORT` (defaults: `localhost:25`). Focused routing and adapter tests cover these behaviors. SMS remains an explicit unsupported preference until an SMS provider is configured.
