@@ -1,9 +1,18 @@
 package edu.itc.library.domain;
 
+import jakarta.persistence.Embedded;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+
+@Entity
 public class Librarian {
-    private final String employeeId;
-    private final String name;
-    private final Email email;
+    @Id
+    private String employeeId;
+    private String name;
+    @Embedded
+    private Email email;
+
+    protected Librarian() {}   // JPA only
 
     public Librarian(String employeeId, String name, Email email) {
         this.employeeId = employeeId;

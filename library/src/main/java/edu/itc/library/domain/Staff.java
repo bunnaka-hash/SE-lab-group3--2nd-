@@ -1,7 +1,12 @@
 package edu.itc.library.domain;
 
+import jakarta.persistence.Entity;
+
+@Entity
 public class Staff extends Member {
-    private final String department;
+    private String department;
+
+    protected Staff() {}   // JPA only
 
     public Staff(String memberId, String name, Email email, ContactPreference contactPreference,
                  String department) {

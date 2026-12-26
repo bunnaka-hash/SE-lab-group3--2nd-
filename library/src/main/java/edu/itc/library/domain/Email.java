@@ -1,3 +1,7 @@
 package edu.itc.library.domain;
 
-public record Email(String value) {}
+import jakarta.persistence.Column;
+import jakarta.persistence.Embeddable;
+
+@Embeddable
+public record Email(@Column(name = "email") String value) {}

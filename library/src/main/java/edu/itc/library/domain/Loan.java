@@ -1,15 +1,27 @@
 package edu.itc.library.domain;
 
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.ManyToOne;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.UUID;
 
+@Entity
 public class Loan {
-    private final Member member;
-    private final Copy copy;
-    private final Librarian issuedBy;
-    private final LocalDate borrowedOn;
-    private final LocalDate dueOn;
+    @Id
+    private UUID id = UUID.randomUUID();
+    @ManyToOne(optional = false)
+    private Member member;
+    @ManyToOne(optional = false)
+    private Copy copy;
+    @ManyToOne
+    private Librarian issuedBy;   // null for self-service borrowing
+    private LocalDate borrowedOn;
+    private LocalDate dueOn;
     private LocalDate returnedOn;   // null while the copy is out
+
+    protected Loan() {}   // JPA only
 
     public Loan(Member member, Copy copy, Librarian issuedBy, LocalDate borrowedOn, LocalDate dueOn) {
         this.member = member;
@@ -37,6 +49,7 @@ public class Loan {
         returnedOn = today;
     }
 
+    public UUID id() { return id; }
     public Member member() { return member; }
 
     public Copy copy() { return copy; }

@@ -29,6 +29,13 @@ classDiagram
     class Email
     class Isbn
     class BorrowResult
+    class Borrowed
+    class Rejected
+    class CopyStatus
+    class ReservationStatus
+    class ContactPreference
+    class Notification
+    class Receipt
     class FeePolicy
     class DailyFeePolicy
     class FlatFeePolicy
@@ -80,6 +87,13 @@ classDiagram
   Member --> Email
   Fine --> Money
   Member ..> BorrowResult
+  BorrowResult <|.. Borrowed
+  BorrowResult <|.. Rejected
+  Copy --> CopyStatus
+  Reservation --> ReservationStatus
+  Member --> ContactPreference
+  NotificationChannel ..> Notification
+  PaymentGateway ..> Receipt
 
   LoanRepository <|.. JpaLoanRepository
   MemberRepository <|.. JpaMemberRepository
