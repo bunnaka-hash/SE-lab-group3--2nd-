@@ -1,0 +1,101 @@
+---
+config:
+  layout: elk
+---
+classDiagram
+  direction TB
+  namespace web {
+    class LoanController
+    class MemberController
+    class LoanDto
+    class MemberDto
+  }
+  namespace service {
+    class LoanService
+    class FineService
+    class NotificationService
+  }
+  namespace domain {
+    class Book
+    class Copy
+    class Member
+    class Student
+    class Staff
+    class Loan
+    class Librarian
+    class Reservation
+    class Fine
+    class Money
+    class Email
+    class Isbn
+    class BorrowResult
+    class FeePolicy
+    class DailyFeePolicy
+    class FlatFeePolicy
+    class LoanRepository
+    class MemberRepository
+    class CopyRepository
+    class NotificationChannel
+    class PaymentGateway
+  }
+  namespace repository {
+    class JpaLoanRepository
+    class JpaMemberRepository
+    class JpaCopyRepository
+  }
+  namespace infrastructure {
+    class EmailChannel
+    class SmsChannel
+    class StripePaymentGateway
+  }
+
+  LoanController ..> LoanService
+  LoanController ..> LoanDto
+  MemberController ..> MemberDto
+  MemberController ..> MemberRepository
+
+  LoanService ..> LoanRepository
+  LoanService ..> MemberRepository
+  LoanService ..> CopyRepository
+  LoanService ..> BorrowResult
+  FineService ..> FeePolicy
+  FineService ..> PaymentGateway
+  NotificationService ..> NotificationChannel
+
+  Member <|-- Student
+  Member <|-- Staff
+  FeePolicy <|-- DailyFeePolicy
+  FeePolicy <|-- FlatFeePolicy
+  Book *-- Copy
+  Book --> Isbn
+  Librarian --> Email
+  Member --> Loan
+  Loan --> Member
+  Loan --> Copy
+  Loan --> Librarian
+  Reservation --> Member
+  Reservation --> Book
+  Member --> Fine
+  Fine --> Loan
+  Member --> Email
+  Fine --> Money
+  Member ..> BorrowResult
+
+  LoanRepository <|.. JpaLoanRepository
+  MemberRepository <|.. JpaMemberRepository
+  CopyRepository <|.. JpaCopyRepository
+  NotificationChannel <|.. EmailChannel
+  NotificationChannel <|.. SmsChannel
+  PaymentGateway <|.. StripePaymentGateway
+  style Money fill:#fffbe6,stroke:#facc15,color:#1f2937
+  style Isbn fill:#eef2ff,stroke:#818cf8,color:#1f2937
+  style Email fill:#f7fee7,stroke:#a3e635,color:#1f2937
+  style Reservation fill:#f0fdf4,stroke:#4ade80,color:#1f2937
+  style Book fill:#fdf4ff,stroke:#e879f9,color:#1f2937
+  style Copy fill:#f0fdfa,stroke:#2dd4bf,color:#1f2937
+  style Member fill:#fff7ed,stroke:#fb923c,color:#1f2937
+  style Student fill:#fff7ed,stroke:#fb923c,color:#1f2937
+  style Staff fill:#fff7ed,stroke:#fb923c,color:#1f2937
+  style Fine fill:#f5f3ff,stroke:#a78bfa,color:#1f2937
+  style Loan fill:#ecfeff,stroke:#22d3ee,color:#1f2937
+  style Librarian fill:#fef2f2,stroke:#f87171,color:#1f2937
