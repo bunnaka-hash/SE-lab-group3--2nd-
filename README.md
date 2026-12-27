@@ -91,7 +91,7 @@ The payment gateway and payment card belong to an external payment system, so th
 | «abstract» Member | `abstract class Member` | `@Entity`, `@Inheritance(JOINED)` |
 | Student, Staff generalization | `extends Member` | `@Entity` |
 | «record» Money, Email | `record` | `@Embeddable`, `@Embedded` |
-| «enumeration» CopyStatus | `enum` | `@Enumerated(STRING)` |
+| «enumeration» CopyStatus, ContactPreference | `enum` | `@Enumerated(STRING)` |
 | Book 1 ◆ 1..* Copy | private `List<Copy>`, created by `addCopy` | `@OneToMany(cascade = ALL, orphanRemoval = true)`, `@JoinColumn` |
 | Loan → 1 Copy, Member | field | `@ManyToOne(optional = false)` |
 | Member → 0..* Loan | `List<Loan>` | `@OneToMany(mappedBy = "member")` |
@@ -104,10 +104,13 @@ The payment gateway and payment card belong to an external payment system, so th
 - Entity fields are not final, because JPA populates them after construction.
 - `Member.loans` holds all loans; `activeLoans()` filters out returned ones.
 - `Member` and `Loan` are linked in both directions.
+- `Member.memberId` is a `String` key, matching the Task 3 diagram, not a `UUID`.
+- `Isbn` implements `Serializable` because it is an embedded key.
 - `issuedBy` is 0..1 (not 1), because `borrow(copy, today)` receives no librarian.
-- `authors` and `publishedYear` are in the analysis diagram but not yet in the Java class.
+- `authors` is stored in its own table with `@ElementCollection`.
+- `borrow` checks the loan limit and copy status only; unpaid fines are checked by `canBorrow()`.
 - "At least one copy" and "at most three reservations" are not enforced in code.
-- `web`, `service` and `infrastructure` classes are design only at this stage.
+- At the Task 4 stage, `web`, `service` and `infrastructure` classes are design only; some are implemented in Task 5 and the Challenge.
 ## Task 5: SOLID review of `LibraryManager`
 
 The god class is kept as given in [`legacy/LibraryManager.java`](legacy/LibraryManager.java), marked `@Deprecated`. It sits outside `library/src` on purpose: it has no imports and uses libraries the project does not have, so it would break the build.

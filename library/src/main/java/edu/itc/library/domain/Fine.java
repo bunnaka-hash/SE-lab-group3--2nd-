@@ -1,12 +1,24 @@
 package edu.itc.library.domain;
 
+import jakarta.persistence.Embedded;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.OneToOne;
 import java.time.LocalDate;
+import java.util.UUID;
 
+@Entity
 public class Fine {
-    private final Loan loan;
-    private final Money amount;
-    private final LocalDate issuedOn;
+    @Id
+    private UUID id = UUID.randomUUID();
+    @OneToOne(optional = false)
+    private Loan loan;
+    @Embedded
+    private Money amount;
+    private LocalDate issuedOn;
     private LocalDate paidOn;   // null while the fine is open
+
+    protected Fine() {}   // JPA only
 
     public Fine(Loan loan, Money amount, LocalDate issuedOn) {
         this.loan = loan;

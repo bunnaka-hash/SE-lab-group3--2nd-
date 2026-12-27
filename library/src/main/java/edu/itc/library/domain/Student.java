@@ -1,8 +1,13 @@
 package edu.itc.library.domain;
 
+import jakarta.persistence.Entity;
+
+@Entity
 public class Student extends Member {
-    private final String studentNo;
-    private final String programme;
+    private String studentNo;
+    private String programme;
+
+    protected Student() {}   // JPA only
 
     public Student(String memberId, String name, Email email, ContactPreference contactPreference,
                    String studentNo, String programme) {

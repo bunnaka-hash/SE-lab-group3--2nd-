@@ -1,14 +1,27 @@
 package edu.itc.library.domain;
 
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.EmbeddedId;
+import jakarta.persistence.Entity;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OneToMany;
 import java.util.ArrayList;
 import java.util.List;
 
+@Entity
 public class Book {
-    private final Isbn isbn;
-    private final String title;
-    private final List<String> authors;
-    private final int publishedYear;
-    private final List<Copy> copies = new ArrayList<>();
+    @EmbeddedId
+    private Isbn isbn;
+    private String title;
+    @ElementCollection
+    private List<String> authors = new ArrayList<>();
+    private int publishedYear;
+    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
+    @JoinColumn(name = "book_isbn", nullable = false)
+    private List<Copy> copies = new ArrayList<>();
+
+    protected Book() {}   // JPA only
 
     public Book(Isbn isbn, String title, List<String> authors, int publishedYear) {
         this.isbn = isbn;
@@ -30,7 +43,7 @@ public class Book {
 
     public String title() { return title; }
 
-    public List<String> authors() { return authors; }
+    public List<String> authors() { return List.copyOf(authors); }
 
     public int publishedYear() { return publishedYear; }
 }
